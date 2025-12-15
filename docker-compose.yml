@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  #servicio 1:Servidor Web (Nginx)
+  webserver:
+    image: nginx:alpine
+    container_name: mi-nginx
+    ports:
+      - "${NGINX_PORT}:80"  #mapeo del puerto 8080 de mi PC al 80 del contenedor
+    volumes:
+      - ./src:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+    networks:
+      - mi-red
+
+  #servicio 2:Intérprete PHP
+  php:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    container_name: mi-php
+    volumes:
+      - ./src:/var/www/html
+    #variables de entorno añadidas para que PHP sepa cómo conectar a la DB
+    environment:
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_HOST: db   # 'db' es el nombre del servicio MySQL
+    networks:
+      - mi-red
+
+  #servicio 3: Base de Datos (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: mi-sql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql       #volumen persistente para los datos
+    networks:
+      - mi-red
+
+#definición de volúmenes persistentes
+volumes:
+  db_data:
+
+#definición de red interna para la comunicación entre contenedores
+networks:
+  mi-red:
